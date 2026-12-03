@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CollabSpace | Create. Connect. Collaborate.</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <!-- Navigation -->
+    <header>
+        <nav class="navbar">
+            <a href="/" class="logo">CollabSpace</a>
+
+            <ul class="nav-links">
+                <li><a href="#about">About</a></li>
+                <li><a href="#features">Features</a></li>
+                <li><a href="#contact">Contact</a></li>
+            </ul>
+
+            <div class="nav-buttons">
+                <a href="/login" class="login-btn">Login</a>
+                <a href="/signup" class="signup-btn">Get Started</a>
+            </div>
+        </nav>
+    </header>
+
+
+    <!-- Hero Section -->
+    <main>
+        <section class="hero">
+
+            <div class="hero-content">
+                <p class="eyebrow">CREATE. CONNECT. COLLABORATE.</p>
+
+                <h1>
+                    Your creativity deserves
+                    <span>to be seen.</span>
+                </h1>
+
+                <p class="hero-description">
+                    Showcase your work, discover talented individuals
+                    and connect with people who share your passion.
+                    Turn great ideas into meaningful collaborations.
+                </p>
+
+                <div class="hero-buttons">
+                    <a href="/signup" class="primary-btn">Join the Community</a>
+                    <a href="#about" class="secondary-btn">Learn More</a>
+                </div>
+            </div>
+
+        </section>
+
+
+        <!-- Features Section -->
+        <section class="features" id="features">
+
+            <div class="section-heading">
+                <p class="eyebrow">WHAT YOU CAN DO</p>
+                <h2>Everything you need to grow creatively.</h2>
+                <p>One platform. Endless possibilities.</p>
+            </div>
+
+            <div class="feature-container">
+
+                <div class="feature-card">
+                    <h3>Showcase Your Work</h3>
+                    <p>
+                        Create your profile and share your projects,
+                        talents and achievements with the community.
+                    </p>
+                </div>
+
+                <div class="feature-card">
+                    <h3>Discover Creatives</h3>
+                    <p>
+                        Explore different talents, find inspiring projects
+                        and discover people with similar interests.
+                    </p>
+                </div>
+
+                <div class="feature-card">
+                    <h3>Build Connections</h3>
+                    <p>
+                        Connect with other creatives and find opportunities
+                        to work together on exciting ideas.
+                    </p>
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- About Section -->
+        <section class="about" id="about">
+            <h2>Great things happen when people collaborate.</h2>
+
+            <p>
+                We believe everyone has something valuable to contribute.
+                Our platform provides a space where talent meets opportunity
+                and creativity brings people together.
+            </p>
+        </section>
+
+    </main>
+
+
+    <!-- Footer -->
+    <footer id="contact">
+        <p>&copy; 2026 CollabSpace. All rights reserved.</p>
+        <p>Built for people who create together.</p>
+    </footer>
+
+</body>
+</html>
