@@ -1,0 +1,78 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{{ project.title }} | Jointly</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="project-details-page">
+
+    {% include 'partials/navbar.html' %}
+
+    <main class="project-details-container">
+
+        <a href="{{ url_for('explore') }}" class="back-to-explore">
+            ← Back to Explore
+        </a>
+
+        <section class="project-details-card">
+
+            <div class="project-details-image {{ project.image_class }}">
+                <span>{{ project.category }}</span>
+            </div>
+
+            <div class="project-details-content">
+
+                <div class="project-details-heading">
+                    <div>
+                        <span class="project-category">
+                            {{ project.category }}
+                        </span>
+
+                        <h1>{{ project.title }}</h1>
+
+                        <p class="project-author">
+                            Created by <strong>{{ project.creator }}</strong>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="project-description">
+                    <h2>About this project</h2>
+                    <p>{{ project.description }}</p>
+                </div>
+
+                <div class="project-details-social">
+                    <span>♥ {{ project.likes }} Likes</span>
+                    <span>◉ {{ project.comments }} Comments</span>
+                </div>
+
+                <div class="project-collaboration">
+                    <h2>Interested in this project?</h2>
+                    <p>
+                        Connect with the creator and explore
+                        opportunities to collaborate.
+                    </p>
+
+                    <button type="button" disabled>
+                        Collaboration feature coming soon
+                    </button>
+                </div>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    {% include 'partials/footer.html' %}
+
+</body>
+</html>

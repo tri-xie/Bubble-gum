@@ -1,0 +1,61 @@
+
+<header class="main-navbar">
+
+    <!-- BRAND -->
+    <a href="{{ url_for('home') }}" class="logo">
+        Jointly
+    </a>
+
+
+    <!-- NAVIGATION LINKS -->
+    <nav class="main-nav">
+
+        <a href="{{ url_for('home') }}"
+           class="{{ 'active' if request.endpoint == 'home' else '' }}">
+            Home
+        </a>
+
+        <a href="{{ url_for('explore') }}"
+           class="{{ 'active' if request.endpoint == 'explore' else '' }}">
+            Explore
+        </a>
+
+        <a href="{{ url_for('publish') }}"
+           class="{{ 'active' if request.endpoint == 'publish' else '' }}">
+            Publish
+        </a>
+
+        <a href="{{ url_for('inbox') }}"
+           class="{{ 'active' if request.endpoint == 'inbox' else '' }}">
+            Inbox
+        </a>
+
+        <a href="{{ url_for('dashboard') }}"
+           class="{{ 'active' if request.endpoint == 'dashboard' else '' }}">
+            Dashboard
+        </a>
+
+        <a href="{{ url_for('profile') }}"
+           class="{{ 'active' if request.endpoint in ['profile', 'edit_profile'] else '' }}">
+            Profile
+        </a>
+
+    </nav>
+
+
+    <!-- USER SECTION -->
+    <div class="nav-user">
+
+        <span class="nav-username">
+            @{{ current_user.username }}
+        </span>
+
+        <form method="POST" action="{{ url_for('logout') }}">
+            <button type="submit" class="logout-btn">
+                Logout
+            </button>
+        </form>
+
+    </div>
+
+</header>

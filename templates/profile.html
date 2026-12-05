@@ -1,0 +1,47 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>My Profile | Jointly</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="auth-page  profile-page">
+
+    {% include 'partials/navbar.html' %}
+
+    <div class="auth-container">
+
+        <h1>{{ profile.full_name }}</h1>
+
+        <p>@{{ current_user.username }}</p>
+
+        <hr>
+
+        <h3>About Me</h3>
+        <p>{{ profile.bio or "No biography added yet." }}</p>
+
+        <h3>Location</h3>
+        <p>{{ profile.location or "Not specified" }}</p>
+
+        <h3>Skills</h3>
+        <p>{{ profile.skills or "No skills added yet." }}</p>
+
+        <h3>Interests</h3>
+        <p>{{ profile.interests or "No interests added yet." }}</p>
+
+        <a href="{{ url_for('edit_profile') }}"
+           class="primary-btn">
+            Edit Profile
+        </a>
+
+        
+    </div>
+        {% include 'partials/footer.html' %}
+</body>
+</html>

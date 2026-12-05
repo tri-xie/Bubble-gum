@@ -1,6 +1,7 @@
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,21 +12,240 @@
           href="{{ url_for('static', filename='style.css') }}">
 </head>
 
-<body class="auth-page">
+<body class="dashboard-page">
 
-    <div class="auth-container">
+    {% include 'partials/navbar.html' %}
 
-        <h1>Welcome, {{ current_user.username }}!</h1>
+    <!-- MAIN CONTENT -->
+    <main class="home-layout">
 
-        <p>You have successfully logged into CollabSpace.</p>
 
-        <p>Your creative journey starts here.</p>
+        <!-- LEFT SIDEBAR -->
+        <aside class="left-sidebar">
 
-        <form method="POST" action="{{ url_for('logout') }}">
-            <button type="submit">Logout</button>
-        </form>
+            <div class="sidebar-card">
 
-    </div>
+                <h3>Your Profile</h3>
 
+                <h2>
+                    {{ profile.full_name if profile and profile.full_name
+                       else current_user.username }}
+                </h2>
+
+                <p>
+                    {{ profile.bio if profile and profile.bio
+                       else "Tell the community about yourself." }}
+                </p>
+
+                <a href="{{ url_for('profile') }}">
+                    View Profile
+                </a>
+
+                <hr>
+
+                <a href="{{ url_for('edit_profile') }}">
+                    Edit Profile
+                </a>
+
+            </div>
+
+
+            <div class="sidebar-card">
+
+                <h3>Your Interests</h3>
+
+                {% if profile and profile.interests %}
+
+                    <p>{{ profile.interests }}</p>
+
+                {% else %}
+
+                    <p>
+                        Add your interests to receive better recommendations.
+                    </p>
+
+                {% endif %}
+
+                <a href="{{ url_for('edit_profile') }}">
+                    Update Interests
+                </a>
+
+            </div>
+
+        </aside>
+
+
+        <!-- CENTRE FEED -->
+        <section class="content-feed">
+
+            <div class="feed-heading">
+
+                <div>
+                    <h1>Discover</h1>
+                    <p>Find inspiration. Discover talent. Create together.</p>
+                </div>
+
+                <a href="{{ url_for('publish') }}" class="publish-btn">
+                    + Share a Project
+                </a>
+
+            </div>
+
+
+            <!-- RECOMMENDATIONS -->
+            <div class="recommendation-section">
+
+                <h2>Recommended for you</h2>
+
+                <p class="section-description">
+                    Discover creative projects selected around your interests.
+                </p>
+
+
+                {% if recommended_projects %}
+
+                    {% for project in recommended_projects %}
+
+                        <article class="project-card">
+
+                            <div class="project-image">
+                                {% if project.cover_image %}
+                                    <img
+                                        src="{{ url_for('static', filename='uploads/' ~ project.cover_image) }}"
+                                        alt="{{ project.title }}"
+                                    >
+                                {% else %}
+                                    <div class="image-placeholder">
+                                        Project
+                                    </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="project-details">
+
+                                <span class="project-category">
+                                    {{ project.category }}
+                                </span>
+
+                                <h3>{{ project.title }}</h3>
+
+                                <p>{{ project.description }}</p>
+
+                                <small>
+                                    By @{{ project.user.username }}
+                                </small>
+
+                            </div>
+
+                        </article>
+
+                    {% endfor %}
+
+                {% else %}
+
+                    <div class="empty-feed">
+
+                        <div class="empty-icon">✦</div>
+
+                        <h3>Your creative feed starts here.</h3>
+
+                        <p>
+                            We're preparing a space where you can discover
+                            projects, explore creative ideas and connect
+                            with talented individuals.
+                        </p>
+
+                        <a href="{{ url_for('explore') }}">
+                            Explore the Community
+                        </a>
+
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+
+            <!-- TRENDING CATEGORIES -->
+            <div class="recommendation-section">
+
+                <h2>Explore creative categories</h2>
+
+                <div class="category-grid">
+
+                    <div class="category-card">
+                        <span>🎨</span>
+                        <h3>Design</h3>
+                    </div>
+
+                    <div class="category-card">
+                        <span>📸</span>
+                        <h3>Photography</h3>
+                    </div>
+
+                    <div class="category-card">
+                        <span>🎬</span>
+                        <h3>Film & Video</h3>
+                    </div>
+
+                    <div class="category-card">
+                        <span>🎵</span>
+                        <h3>Music</h3>
+                    </div>
+
+                    <div class="category-card">
+                        <span>💻</span>
+                        <h3>Technology</h3>
+                    </div>
+
+                    <div class="category-card">
+                        <span>✍️</span>
+                        <h3>Writing</h3>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- RIGHT SIDEBAR -->
+        <aside class="right-sidebar">
+
+            <div class="sidebar-card">
+
+                <h3>People to discover</h3>
+
+                <p>
+                    Find creatives with skills and interests similar to yours.
+                </p>
+
+                <a href="{{ url_for('explore') }}">
+                    Discover Creatives
+                </a>
+
+            </div>
+
+
+            <div class="sidebar-card">
+
+                <h3>Make the most of Jointly</h3>
+
+                <ul class="quick-tips">
+                    <li>Complete your profile.</li>
+                    <li>Share your creative work.</li>
+                    <li>Explore different categories.</li>
+                    <li>Connect with other creatives.</li>
+                </ul>
+
+            </div>
+
+        </aside>
+
+    </main>
+
+
+    {% include 'partials/footer.html' %}
 </body>
 </html>

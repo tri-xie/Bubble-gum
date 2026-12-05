@@ -1,0 +1,238 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Explore | Jointly</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="explore-page">
+
+    <!-- NAVIGATION -->
+    {% include 'partials/navbar.html' %}
+
+
+    <main class="explore-container">
+
+        <!-- PAGE INTRODUCTION -->
+        <section class="explore-intro">
+
+            <h1>Discover Something New.</h1>
+
+            <p>
+                Explore creative projects, discover talented people
+                and find inspiration for your next big idea.
+            </p>
+
+        </section>
+
+
+        <!-- SEARCH -->
+        <section class="explore-search">
+
+            <input
+                type="search"
+                id="projectSearch"
+                placeholder="Search projects, people or ideas..."
+            >
+
+            <button type="button" id="searchButton">
+                Search
+            </button>
+
+        </section>
+
+
+        <!-- CATEGORIES -->
+        <section class="category-section">
+
+            <h3>Explore Categories</h3>
+
+            <div class="category-list">
+
+                <button class="category-btn active"
+                        data-category="All">
+                    All
+                </button>
+
+                <button class="category-btn"
+                        data-category="Graphic Design">
+                    Graphic Design
+                </button>
+
+                <button class="category-btn"
+                        data-category="Photography">
+                    Photography
+                </button>
+
+                <button class="category-btn"
+                        data-category="Film & Video">
+                    Film & Video
+                </button>
+
+                <button class="category-btn"
+                        data-category="Music">
+                    Music
+                </button>
+
+                <button class="category-btn"
+                        data-category="Writing">
+                    Writing
+                </button>
+
+                <button class="category-btn"
+                        data-category="Fashion">
+                    Fashion
+                </button>
+
+            </div>
+
+        </section>
+
+
+        <!-- PROJECT FEED -->
+        <section class="project-section">
+
+            <div class="section-heading">
+
+                <div>
+                    <h2>Featured Projects</h2>
+
+                    <p>
+                        Discover what the community is creating.
+                    </p>
+                </div>
+
+            </div>
+
+
+            <div class="project-grid">
+
+                {% for project in projects %}
+
+<a href="{{ url_for('project_details', project_id=project.id) }}"
+   class="project-card-link">
+
+    <article class="project-card" data-category="{{ project.category }}">
+
+        <div class="project-image {{ project.image_class }}">
+            <span>{{ project.category }}</span>
+        </div>
+
+        <div class="project-info">
+            <h3>{{ project.title }}</h3>
+            <p>{{ project.description }}</p>
+
+            <div class="project-creator">
+                <span>By {{ project.creator }}</span>
+            </div>
+
+            <div class="project-social">
+                <span>♥ {{ project.likes }}</span>
+                <span>◉ {{ project.comments }}</span>
+            </div>
+        </div>
+
+    </article>
+
+</a>
+
+
+                {% endfor %}
+
+            </div>
+
+        </section>
+
+
+        <!-- CREATIVE COMMUNITY -->
+        <section class="discover-creatives">
+
+            <h2>Discover Creatives</h2>
+
+            <p>
+                Find people who share your interests,
+                skills and creative ambitions.
+            </p>
+
+            <a href="{{ url_for('profile') }}">
+                Explore Creatives
+            </a>
+
+        </section>
+
+    </main>
+
+<script>
+    const searchInput = document.getElementById("projectSearch");
+    const searchButton = document.getElementById("searchButton");
+    const categoryButtons = document.querySelectorAll(".category-btn");
+    const projectCards = document.querySelectorAll(".project-card");
+
+    let selectedCategory = "All";
+
+    function filterProjects() {
+        const searchTerm = searchInput.value.toLowerCase().trim();
+
+        projectCards.forEach(card => {
+            const projectCategory = card.dataset.category;
+            const projectText = card.textContent.toLowerCase();
+
+            const matchesCategory =
+                selectedCategory === "All" ||
+                projectCategory === selectedCategory;
+
+            const matchesSearch =
+                projectText.includes(searchTerm);
+
+            if (matchesCategory && matchesSearch) {
+                card.style.display = "block";
+            } else {
+                card.style.display = "none";
+            }
+        });
+    }
+
+    // Search when the button is clicked
+    searchButton.addEventListener("click", filterProjects);
+
+    // Search as the user types
+    searchInput.addEventListener("input", filterProjects);
+
+    // Search when Enter is pressed
+    searchInput.addEventListener("keydown", function(event) {
+        if (event.key === "Enter") {
+            filterProjects();
+        }
+    });
+
+    // Filter by category
+    categoryButtons.forEach(button => {
+        button.addEventListener("click", function() {
+            categoryButtons.forEach(btn => {
+                btn.classList.remove("active");
+            });
+
+            this.classList.add("active");
+
+            selectedCategory = this.dataset.category;
+
+            filterProjects();
+        });
+    });
+</script>
+
+
+    <!-- FOOTER -->
+    {% include 'partials/footer.html' %}
+
+</body>
+</html>
