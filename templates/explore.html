@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
@@ -84,13 +83,18 @@
                 </button>
 
                 <button class="category-btn"
-                        data-category="Writing">
-                    Writing
+                        data-category="Writing & Literature">
+                    Writing & Literature
                 </button>
 
                 <button class="category-btn"
                         data-category="Fashion">
                     Fashion
+                </button>
+
+                <button class="category-btn"
+                        data-category="Animation">
+                    Animation
                 </button>
 
             </div>
@@ -124,7 +128,29 @@
     <article class="project-card" data-category="{{ project.category }}">
 
         <div class="project-image {{ project.image_class }}">
+
+            {% set cover_image = project.media_files
+                | selectattr("media_type", "equalto", "image")
+                | first
+            %}
+
+            {% if cover_image %}
+                <img
+                    src="{{ url_for('static', filename='uploads/' ~ cover_image.filename) }}"
+                    alt=""
+                    class="project-cover-background"
+                    aria-hidden="true"
+                >
+
+                <img
+                    src="{{ url_for('static', filename='uploads/' ~ cover_image.filename) }}"
+                    alt="{{ project.title }}"
+                    class="project-cover-image"
+                >
+            {% endif %}
+
             <span>{{ project.category }}</span>
+
         </div>
 
         <div class="project-info">

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Publish a Project | Jointly</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="publish-page">
+
+    {% include 'partials/navbar.html' %}
+
+    <main class="publish-container">
+
+        <a href="{{ url_for('explore') }}" class="back-to-explore">
+            ← Back to Explore
+        </a>
+
+        <section class="publish-header">
+            <h1>Share Your Creativity</h1>
+            <p>
+                Showcase your work and let the Jointly community
+                discover what you've created.
+            </p>
+        </section>
+
+        <section class="publish-form-container">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="flash-message {{ category }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <form method="POST"
+                  action="{{ url_for('publish') }}"
+                  class="publish-form"
+                  enctype="multipart/form-data">
+
+                <div class="form-group">
+                    <label for="title">Project Title</label>
+
+                    <input
+                        type="text"
+                        id="title"
+                        name="title"
+                        placeholder="Give your project a name"
+                        maxlength="150"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="category">Project Category</label>
+
+                    <select id="category" name="category" required>
+
+                        <option value="">Select a category</option>
+
+                        <option value="Graphic Design">
+                            Graphic Design
+                        </option>
+
+                        <option value="Photography">
+                            Photography
+                        </option>
+
+                        <option value="Film & Video">
+                            Film & Video
+                        </option>
+
+                        <option value="Music">
+                            Music
+                        </option>
+
+                        <option value="Writing & Literature">
+                            Writing & Literature
+                        </option>
+
+                        <option value="Fashion">
+                            Fashion
+                        </option>
+
+                        <option value="Animation">
+                            Animation
+                        </option>
+
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Project Description</label>
+
+                    <textarea
+                        id="description"
+                        name="description"
+                        placeholder="Tell the community about your project..."
+                        rows="6"
+                        required
+                    ></textarea>
+                </div>
+
+                <div class="form-group media-upload-group">
+
+                    <label for="media_files">Project Media</label>
+
+                    <p>
+                        Upload images, videos, audio files or PDF documents
+                        to showcase your work.
+                    </p>
+
+                    <input
+                        type="file"
+                        id="media_files"
+                        name="media_files"
+                        accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm,.mov,.mp3,.wav,.m4a,.ogg,.pdf"
+                        multiple
+                    >
+
+                    <small>
+                        Maximum 10 files per project.
+                        Images: 10 MB each.
+                        Videos: 200 MB each.
+                        Audio: 100 MB each.
+                        PDFs: 25 MB each.
+                        Total upload limit: 250 MB.
+                    </small>
+
+                </div>
+
+                <button type="submit">
+                    Publish Project
+                </button>
+
+            </form>
+
+        </section>
+
+    </main>
+
+    {% include 'partials/footer.html' %}
+
+</body>
+</html>

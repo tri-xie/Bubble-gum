@@ -1,17 +1,35 @@
-from flask import Flask, render_template, redirect, url_for, request, flash
+from flask import Flask, render_template, redirect, url_for, request, flash, abort
 from extensions import db
-from models import Project, Engagement
+from models import Project, Engagement, ProjectMedia 
+import os
 from flask_login import (
     LoginManager, UserMixin,
     login_user, login_required,
     logout_user, current_user
 )
 from werkzeug.security import generate_password_hash, check_password_hash
+from werkzeug.utils import secure_filename
+from uuid import uuid4
 
 app = Flask(__name__)
 
+# Application configuration
+app.config["SECRET_KEY"] = "change-this-to-a-random-secret"
+app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///collab.db"
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
-def seed_sample_projects():
+# Media upload configuration
+app.config["UPLOAD_FOLDER"] = os.path.join(
+    app.root_path, "static", "uploads"
+)
+
+app.config["MAX_CONTENT_LENGTH"] = 250 * 1024 * 1024
+
+# Initialize database
+db.init_app(app)
+
+
+def seed_projects():
 
     if Project.query.count() == 0:
 
@@ -53,34 +71,127 @@ def seed_sample_projects():
 @login_required
 def explore():
 
-    projects = Project.query.all()
+    projects = Project.query.order_by(Project.id.asc()).all()
 
     return render_template(
         "explore.html",
         projects=projects
     )
 
+
 @app.route("/project/<int:project_id>")
 @login_required
 def project_details(project_id):
 
-    project = db.session.get(Project, project_id)
+    project = Project.query.get_or_404(project_id)
 
-    if project is None:
-        return "Project not found", 404
+    user_liked = Engagement.query.filter_by(
+        user_id=current_user.id,
+        project_id=project.id,
+        engagement_type="like"
+    ).first() is not None
+
+    comments = Engagement.query.filter_by(
+        project_id=project.id,
+        engagement_type="comment"
+    ).order_by(Engagement.created_at.desc()).all()
 
     return render_template(
         "project_details.html",
-        project=project
+        project=project,
+        user_liked=user_liked,
+        comments=comments
     )
 
-# Application configuration
-app.config["SECRET_KEY"] = "change-this-to-a-random-secret"
-app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///collab.db"
-app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
-# Initialize database
-db.init_app(app)
+@app.route("/project/<int:project_id>/like", methods=["POST"])
+@login_required
+def toggle_like(project_id):
+
+    project = Project.query.get_or_404(project_id)
+
+    existing_like = Engagement.query.filter_by(
+        user_id=current_user.id,
+        project_id=project.id,
+        engagement_type="like"
+    ).first()
+
+    if existing_like:
+        db.session.delete(existing_like)
+        flash("You unliked this project.", "success")
+
+    else:
+        new_like = Engagement(
+            engagement_type="like",
+            user_id=current_user.id,
+            project_id=project.id
+        )
+
+        db.session.add(new_like)
+        flash("You liked this project!", "success")
+
+    db.session.commit()
+
+    return redirect(
+        url_for("project_details", project_id=project.id)
+    )
+
+@app.route("/project/<int:project_id>/comment", methods=["POST"])
+@login_required
+def add_comment(project_id):
+
+    project = Project.query.get_or_404(project_id)
+
+    content = request.form.get("content", "").strip()
+
+    if not content:
+        flash("Comment cannot be empty.", "error")
+
+        return redirect(
+            url_for("project_details", project_id=project.id)
+        )
+
+    new_comment = Engagement(
+        engagement_type="comment",
+        content=content,
+        user_id=current_user.id,
+        project_id=project.id
+    )
+
+    db.session.add(new_comment)
+    db.session.commit()
+
+    flash("Comment added successfully!", "success")
+
+    return redirect(
+        url_for("project_details", project_id=project.id)
+    )
+
+@app.route(
+    "/project/<int:project_id>/comment/<int:comment_id>/delete",
+    methods=["POST"]
+)
+@login_required
+def delete_comment(project_id, comment_id):
+
+    comment = Engagement.query.filter_by(
+        id=comment_id,
+        project_id=project_id,
+        engagement_type="comment"
+    ).first_or_404()
+
+    # Only the author can delete their comment
+    if comment.user_id != current_user.id:
+        abort(403)
+
+    db.session.delete(comment)
+    db.session.commit()
+
+    flash("Comment deleted successfully.", "success")
+
+    return redirect(
+        url_for("project_details", project_id=project_id)
+    )
 
 
 # Initialize Flask-Login
@@ -236,13 +347,178 @@ def home():
         recommended_projects=[]
       )
 
-@app.route("/publish")
+
+@app.route("/publish", methods=["GET", "POST"])
 @login_required
 def publish():
-    return render_template(
-        "coming_soon.html",
-        page_title="Publish"
-    )
+
+    if request.method == "POST":
+
+        title = request.form.get("title", "").strip()
+        category = request.form.get("category", "").strip()
+        description = request.form.get("description", "").strip()
+
+        # Validate required fields
+        if not title or not category or not description:
+            flash("Please complete all fields.", "error")
+            return render_template("publish.html")
+
+        # Only allow supported categories
+        allowed_categories = {
+            "Graphic Design": "design-image",
+            "Photography": "photo-image",
+            "Film & Video": "film-image",
+            "Music": "music-image",
+            "Writing & Literature": "writing-image",
+            "Fashion": "fashion-image",
+            "Animation": "animation-image"
+        }
+
+        if category not in allowed_categories:
+            flash("Please select a valid category.", "error")
+            return render_template("publish.html")
+
+        # Supported media formats and individual file size limits
+        allowed_extensions = {
+            "jpg": ("image", 10 * 1024 * 1024),
+            "jpeg": ("image", 10 * 1024 * 1024),
+            "png": ("image", 10 * 1024 * 1024),
+            "webp": ("image", 10 * 1024 * 1024),
+            "gif": ("image", 10 * 1024 * 1024),
+
+            "mp4": ("video", 200 * 1024 * 1024),
+            "webm": ("video", 200 * 1024 * 1024),
+            "mov": ("video", 200 * 1024 * 1024),
+
+            "mp3": ("audio", 100 * 1024 * 1024),
+            "wav": ("audio", 100 * 1024 * 1024),
+            "m4a": ("audio", 100 * 1024 * 1024),
+            "ogg": ("audio", 100 * 1024 * 1024),
+
+            "pdf": ("document", 25 * 1024 * 1024)
+        }
+
+        uploaded_files = request.files.getlist("media_files")
+
+        # Ignore empty file inputs
+        uploaded_files = [
+            file for file in uploaded_files
+            if file and file.filename
+        ]
+
+        if len(uploaded_files) > 10:
+            flash("You can upload a maximum of 10 files per project.", "error")
+            return render_template("publish.html")
+
+        # Validate all files before saving any of them
+        prepared_files = []
+
+        for file in uploaded_files:
+
+            original_name = secure_filename(file.filename)
+
+            if not original_name:
+                flash("One of your files has an invalid filename.", "error")
+                return render_template("publish.html")
+
+            extension = original_name.rsplit(".", 1)[-1].lower()
+
+            if "." not in original_name or extension not in allowed_extensions:
+                flash(
+                    f"{original_name} has an unsupported file format.",
+                    "error"
+                )
+                return render_template("publish.html")
+
+            media_type, max_size = allowed_extensions[extension]
+
+            # Check the actual file size
+            file.stream.seek(0, os.SEEK_END)
+            file_size = file.stream.tell()
+            file.stream.seek(0)
+
+            if file_size == 0:
+                flash(f"{original_name} is empty.", "error")
+                return render_template("publish.html")
+
+            if file_size > max_size:
+                flash(
+                    f"{original_name} exceeds the size limit for its file type.",
+                    "error"
+                )
+                return render_template("publish.html")
+
+            prepared_files.append({
+                "file": file,
+                "original_name": original_name,
+                "extension": extension,
+                "media_type": media_type
+            })
+
+        # Create the project and save its media
+        saved_paths = []
+
+        try:
+            new_project = Project(
+                title=title,
+                category=category,
+                creator_name=current_user.username,
+                description=description,
+                image_class=allowed_categories[category],
+                user_id=current_user.id
+            )
+
+            db.session.add(new_project)
+            db.session.flush()
+
+            os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+
+            for item in prepared_files:
+
+                stored_filename = f"{uuid4().hex}.{item['extension']}"
+
+                file_path = os.path.join(
+                    app.config["UPLOAD_FOLDER"],
+                    stored_filename
+                )
+
+                item["file"].save(file_path)
+                saved_paths.append(file_path)
+
+                media = ProjectMedia(
+                    filename=stored_filename,
+                    original_filename=item["original_name"],
+                    media_type=item["media_type"],
+                    file_extension=item["extension"],
+                    project_id=new_project.id
+                )
+
+                db.session.add(media)
+
+            db.session.commit()
+
+        except Exception:
+            db.session.rollback()
+
+            # Remove files if the database operation fails
+            for path in saved_paths:
+                if os.path.exists(path):
+                    os.remove(path)
+
+            app.logger.exception("Project publishing failed.")
+            flash(
+                "Something went wrong while publishing your project. Please try again.",
+                "error"
+            )
+            return render_template("publish.html")
+
+        flash("Your project has been published successfully!", "success")
+
+        return redirect(
+            url_for("project_details", project_id=new_project.id)
+        )
+
+    return render_template("publish.html")
 
 
 @app.route("/inbox")
@@ -278,6 +554,25 @@ def profile():
     return render_template(
         "profile.html",
         profile=user_profile
+    )
+
+@app.route("/creator/<int:user_id>")
+@login_required
+def creator_profile(user_id):
+
+    creator = User.query.get_or_404(user_id)
+
+    creator_profile = creator.profile
+
+    projects = Project.query.filter_by(
+        user_id=creator.id
+    ).order_by(Project.id.desc()).all()
+
+    return render_template(
+        "creator_profile.html",
+        creator=creator,
+        profile=creator_profile,
+        projects=projects
     )
 
 
@@ -350,6 +645,6 @@ if __name__ == "__main__":
 
     with app.app_context():
         db.create_all()
-        seed_sample_projects()
+        seed_projects()
 
     app.run(debug=True)
