@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conversation | Jointly</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="explore-page">
+
+    {% include 'partials/navbar.html' %}
+
+    <main class="explore-container">
+
+        <section class="explore-intro">
+            <h1>
+                {{ other_user.profile.full_name
+                   if other_user.profile and other_user.profile.full_name
+                   else other_user.username }}
+            </h1>
+
+            <p>@{{ other_user.username }}</p>
+            <a href="{{ url_for('inbox') }}">Back to Inbox</a>
+        </section>
+
+        <!-- Chat History -->
+        <section class="chat-container">
+
+            <div class="chat-messages" id="chatMessages">
+
+                {% if messages %}
+
+                    {% for message in messages %}
+
+                        <div class="message-row {% if message.sender_id == current_user.id %}sent{% else %}received{% endif %}">
+
+                           
+                        <div class="message-bubble">
+
+                            {% if message.reply_to %}
+                                <div class="reply-preview">
+                                    <small>Replying to:</small>
+                                    <p>
+                                        {{ message.reply_to.content
+                                        if message.reply_to.content
+                                        else message.reply_to.attachment.original_filename
+                                        if message.reply_to.attachment
+                                        else "Original message" }}
+                                    </p>
+                                </div>
+                            {% endif %}
+
+                            {% if message.content %}
+                                <p>{{ message.content }}</p>
+                            {% endif %}
+
+                            {% if message.attachment %}
+
+                                {% set file_url = url_for(
+                                    'static',
+                                    filename='uploads/' ~ message.attachment.filename
+                                ) %}
+
+                                {% if message.attachment.media_type == 'image' %}
+
+                                    <a href="{{ file_url }}" target="_blank">
+                                        <img
+                                            src="{{ file_url }}"
+                                            alt="{{ message.attachment.original_filename }}"
+                                            class="chat-attachment-image"
+                                        >
+                                    </a>
+
+                                {% elif message.attachment.media_type == 'video' %}
+
+                                    <video controls class="chat-attachment-video">
+                                        <source src="{{ file_url }}">
+                                        Your browser does not support video playback.
+                                    </video>
+
+                                {% elif message.attachment.media_type == 'audio' %}
+
+                                    <audio controls class="chat-attachment-audio">
+                                        <source src="{{ file_url }}">
+                                        Your browser does not support audio playback.
+                                    </audio>
+
+                                {% elif message.attachment.media_type == 'document' %}
+
+                                    <a href="{{ file_url }}" target="_blank" class="chat-document">
+                                        <span>PDF Document</span>
+                                        <small>{{ message.attachment.original_filename }}</small>
+                                    </a>
+
+                                {% endif %}
+
+                            {% endif %}
+
+                            {% if message.edited_at %}
+                                <small class="message-edited">(edited)</small>
+                            {% endif %}
+
+                            <span class="message-time">
+                                {{ message.created_at.strftime('%I:%M %p') }}
+                            </span>
+
+                            {% if message.sender_id == current_user.id %}
+
+                                <div class="message-actions">
+
+                                    <button
+                                        type="button"
+                                        class="edit-message-button"
+                                        data-message-id="{{ message.id }}"
+                                        data-message-content="{{ message.content or '' }}"
+                                        onclick="editMessage(
+                                            this.dataset.messageId,
+                                            this.dataset.messageContent
+                                        )"
+                                    >
+                                        Edit
+                                    </button>
+
+                                    <form
+                                        method="POST"
+                                        action="{{ url_for('delete_message', message_id=message.id) }}"
+                                        onsubmit="return confirm('Are you sure you want to delete this message?');"
+                                    >
+                                        <button type="submit" class="delete-message-button">
+                                            Delete
+                                        </button>
+                                    </form>
+
+                                </div>
+
+                            {% endif %}
+                            <button
+                                type="button"
+                                class="reply-button"
+                                data-message-id="{{ message.id }}"
+                                data-message-text="{{ message.content if message.content else (message.attachment.original_filename if message.attachment else 'Message') }}"
+                                onclick="replyToMessage(this.dataset.messageId, this.dataset.messageText)"
+                            >
+                                Reply
+                            </button>
+                        
+                        </div>
+
+                        </div>
+
+                    {% endfor %}
+
+                {% else %}
+
+                    <div class="chat-empty">
+                        <h3>Start a conversation</h3>
+                        <p>Send your first message to {{ other_user.username }}.</p>
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+        </section>
+
+        <!-- Message Composer -->
+        <section class="message-form-section">
+            <div id="editMessageBox" class="edit-message-box" hidden>
+
+                <h4>Edit message</h4>
+
+                <form id="editMessageForm" method="POST">
+
+                    <textarea
+                        name="content"
+                        id="editMessageContent"
+                        rows="3"
+                        placeholder="Edit your message..."
+                    ></textarea>
+
+                    <div class="edit-message-actions">
+                        <button type="submit">Save Changes</button>
+
+                        <button
+                            type="button"
+                            onclick="cancelEdit()"
+                        >
+                            Cancel
+                        </button>
+                    </div>
+
+                </form>
+
+            </div>
+            
+            <form method="POST"
+                action="{{ url_for('conversation', user_id=other_user.id) }}"
+                class="message-form"
+                enctype="multipart/form-data">
+
+                <div id="replyPreview" class="reply-preview-bar" hidden>
+                    <div>
+                        <small>Replying to:</small>
+                        <p id="replyPreviewText"></p>
+                    </div>
+
+                    <button
+                        type="button"
+                        onclick="cancelReply()"
+                        aria-label="Cancel reply"
+                    >
+                        &times;
+                    </button>
+                </div>
+
+                <textarea
+                    name="content"
+                    placeholder="Type your message..."
+                    rows="2"
+                ></textarea>
+
+                <input
+                    type="file"
+                    name="attachment"
+                    accept=".jpg,.jpeg,.png,.webp,.gif,.mp4,.webm,.mov,.mp3,.wav,.m4a,.ogg,.pdf"
+                >
+
+                <input
+                    type="hidden"
+                    name="reply_to_id"
+                    id="replyToId"
+                >
+
+                <button type="submit">Send</button>
+
+            </form>
+
+
+        </section>
+
+    </main>
+   
+    <script>
+        const chatMessages = document.getElementById("chatMessages");
+
+        if (chatMessages) {
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function replyToMessage(messageId, messageText) {
+            const replyToId = document.getElementById("replyToId");
+            const replyPreview = document.getElementById("replyPreview");
+            const replyPreviewText = document.getElementById("replyPreviewText");
+
+            replyToId.value = messageId;
+            replyPreviewText.textContent = messageText;
+
+            replyPreview.hidden = false;
+
+            document.querySelector(".message-form textarea").focus();
+        }
+
+        function cancelReply() {
+            const replyToId = document.getElementById("replyToId");
+            const replyPreview = document.getElementById("replyPreview");
+            const replyPreviewText = document.getElementById("replyPreviewText");
+
+            // Remove the reply reference
+            replyToId.value = "";
+
+            // Clear the displayed context
+            replyPreviewText.textContent = "";
+
+            // Hide the entire reply box
+            replyPreview.hidden = true;
+        }
+
+        function editMessage(messageId, messageContent) {
+            const editBox = document.getElementById("editMessageBox");
+            const editForm = document.getElementById("editMessageForm");
+            const editContent = document.getElementById("editMessageContent");
+
+            editForm.action = `/message/${messageId}/edit`;
+            editContent.value = messageContent;
+
+            editBox.hidden = false;
+            editContent.focus();
+
+            editBox.scrollIntoView({
+                behavior: "smooth",
+                block: "center"
+            });
+        }
+        function editMessage(messageId, messageContent) {
+            const editBox = document.getElementById("editMessageBox");
+            const editForm = document.getElementById("editMessageForm");
+            const editContent = document.getElementById("editMessageContent");
+
+            editForm.action = `/message/${messageId}/edit`;
+            editContent.value = messageContent || "";
+
+            editBox.hidden = false;
+            editContent.focus();
+
+            editBox.scrollIntoView({
+                behavior: "smooth",
+                block: "center"
+            });
+        }
+
+        function cancelEdit() {
+            document.getElementById("editMessageBox").hidden = true;
+            document.getElementById("editMessageContent").value = "";
+        }
+    </script>
+
+
+</body>
+</html>

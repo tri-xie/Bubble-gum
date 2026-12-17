@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inbox | Jointly</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="explore-page">
+
+    {% include 'partials/navbar.html' %}
+
+    <main class="explore-container">
+
+        <section class="explore-intro">
+            <h1>Inbox</h1>
+            <p>Your conversations and messages.</p>
+        </section>
+
+        <section class="empty-feed">
+
+            <!-- Search for creators -->
+            <div class="inbox-search">
+                <h2>Find Creators</h2>
+                <p>Connect and start conversations with other creators.</p>
+
+                <form method="GET" action="{{ url_for('inbox') }}" class="inbox-search-form">
+                    <div class="inbox-search-input">
+                        <span class="search-icon">⌕</span>
+
+                        <input
+                            type="text"
+                            name="q"
+                            placeholder="Search by username..."
+                            value="{{ search_query }}"
+                            required
+                        >
+
+                        {% if search_query %}
+                            <a href="{{ url_for('inbox') }}" class="clear-search">×</a>
+                        {% endif %}
+                    </div>
+
+                    <button type="submit">Search</button>
+                </form>
+            </div>
+
+            <!-- Search results -->
+            {% if search_query %}
+
+                <h3>Search Results</h3>
+
+                {% if search_results %}
+
+                    {% for user in search_results %}
+
+                        <div class="project-card">
+                            <div class="project-info">
+
+                                <h3>
+                                    {{ user.profile.full_name
+                                    if user.profile and user.profile.full_name
+                                    else user.username }}
+                                </h3>
+
+                                <p>@{{ user.username }}</p>
+
+                                <a href="{{ url_for('conversation', user_id=user.id) }}">
+                                    Message
+                                </a>
+
+                            </div>
+                        </div>
+
+                    {% endfor %}
+
+                {% else %}
+
+                    <p>No creators found.</p>
+
+                {% endif %}
+
+            {% endif %}
+
+            <!-- Existing conversations -->
+            <h2>Your Conversations</h2>
+
+            {% if conversations %}
+
+                {% for conversation in conversations %}
+
+                    <div class="project-card">
+                        <div class="project-info">
+
+                            <h3>
+                                {{ conversation.user.profile.full_name
+                                if conversation.user.profile and conversation.user.profile.full_name
+                                else conversation.user.username }}
+                            </h3>
+
+                            <p>{{ conversation.latest_message.content }}</p>
+
+                            <a href="{{ url_for('conversation', user_id=conversation.user.id) }}">
+                                Open Conversation
+                            </a>
+
+                        </div>
+                    </div>
+
+                {% endfor %}
+
+            {% else %}
+
+                <p>No conversations yet.</p>
+
+            {% endif %}
+
+        </section>
+    </main>
+
+</body>
+</html>

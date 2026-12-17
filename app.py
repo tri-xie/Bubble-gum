@@ -1,7 +1,8 @@
 from flask import Flask, render_template, redirect, url_for, request, flash, abort
 from extensions import db
-from models import Project, Engagement, ProjectMedia 
+from models import Project, Engagement, ProjectMedia, Message, MessageAttachment 
 import os
+from datetime import datetime
 from flask_login import (
     LoginManager, UserMixin,
     login_user, login_required,
@@ -524,18 +525,470 @@ def publish():
 @app.route("/inbox")
 @login_required
 def inbox():
+    search_query = request.args.get("q", "").strip()
+
+    messages = Message.query.filter(
+        db.or_(
+            Message.sender_id == current_user.id,
+            Message.receiver_id == current_user.id
+        )
+    ).order_by(Message.created_at.desc()).all()
+
+    conversations = {}
+
+    for message in messages:
+        if message.sender_id == current_user.id:
+            other_user = message.receiver
+        else:
+            other_user = message.sender
+
+        if other_user.id not in conversations:
+            conversations[other_user.id] = {
+                "user": other_user,
+                "latest_message": message
+            }
+
+    search_results = []
+
+    if search_query:
+        search_results = User.query.filter(
+            User.id != current_user.id,
+            User.username.ilike(f"%{search_query}%")
+        ).all()
+
     return render_template(
-        "coming_soon.html",
-        page_title="Inbox"
+        "inbox.html",
+        conversations=conversations.values(),
+        search_query=search_query,
+        search_results=search_results
     )
+
+
+@app.route("/inbox/<int:user_id>", methods=["GET", "POST"])
+@login_required
+def conversation(user_id):
+
+    other_user = db.session.get(User, user_id)
+
+    if not other_user:
+        abort(404)
+
+    if other_user.id == current_user.id:
+        flash("You cannot message yourself.", "error")
+        return redirect(url_for("inbox"))
+
+    # Handle sending messages
+    if request.method == "POST":
+
+        content = request.form.get("content", "").strip()
+        uploaded_file = request.files.get("attachment")
+
+        # Check whether a file was actually selected
+        has_file = (
+            uploaded_file is not None
+            and uploaded_file.filename
+        )
+
+        # A message must contain text, an attachment, or both
+        if not content and not has_file:
+            flash("Please enter a message or select an attachment.", "error")
+            return redirect(url_for("conversation", user_id=other_user.id))
+
+        # Validate reply, if provided
+        reply_to_id = request.form.get("reply_to_id", "").strip()
+        reply_to_message = None
+
+        if reply_to_id:
+
+            try:
+                reply_to_id = int(reply_to_id)
+            except ValueError:
+                flash("Invalid reply reference.", "error")
+                return redirect(url_for("conversation", user_id=other_user.id))
+
+            reply_to_message = Message.query.filter(
+                Message.id == reply_to_id,
+                db.or_(
+                    db.and_(
+                        Message.sender_id == current_user.id,
+                        Message.receiver_id == other_user.id
+                    ),
+                    db.and_(
+                        Message.sender_id == other_user.id,
+                        Message.receiver_id == current_user.id
+                    )
+                )
+            ).first()
+
+            if not reply_to_message:
+                flash("The message you are replying to could not be found.", "error")
+                return redirect(url_for("conversation", user_id=other_user.id))
+
+        # Supported messaging attachments and individual size limits
+        allowed_extensions = {
+            "jpg": ("image", 10 * 1024 * 1024),
+            "jpeg": ("image", 10 * 1024 * 1024),
+            "png": ("image", 10 * 1024 * 1024),
+            "webp": ("image", 10 * 1024 * 1024),
+            "gif": ("image", 10 * 1024 * 1024),
+
+            "mp4": ("video", 200 * 1024 * 1024),
+            "webm": ("video", 200 * 1024 * 1024),
+            "mov": ("video", 200 * 1024 * 1024),
+
+            "mp3": ("audio", 100 * 1024 * 1024),
+            "wav": ("audio", 100 * 1024 * 1024),
+            "m4a": ("audio", 100 * 1024 * 1024),
+            "ogg": ("audio", 100 * 1024 * 1024),
+
+            "pdf": ("document", 25 * 1024 * 1024)
+        }
+
+        prepared_attachment = None
+
+        # Validate attachment before saving
+        if has_file:
+
+            original_name = secure_filename(uploaded_file.filename)
+
+            if not original_name or "." not in original_name:
+                flash("Invalid attachment filename.", "error")
+                return redirect(url_for("conversation", user_id=other_user.id))
+
+            extension = original_name.rsplit(".", 1)[-1].lower()
+
+            if extension not in allowed_extensions:
+                flash("This attachment format is not supported.", "error")
+                return redirect(url_for("conversation", user_id=other_user.id))
+
+            media_type, max_size = allowed_extensions[extension]
+
+            uploaded_file.stream.seek(0, os.SEEK_END)
+            file_size = uploaded_file.stream.tell()
+            uploaded_file.stream.seek(0)
+
+            if file_size == 0:
+                flash("You cannot send an empty file.", "error")
+                return redirect(url_for("conversation", user_id=other_user.id))
+
+            if file_size > max_size:
+                flash("The attachment exceeds the allowed file size.", "error")
+                return redirect(url_for("conversation", user_id=other_user.id))
+
+            prepared_attachment = {
+                "file": uploaded_file,
+                "original_name": original_name,
+                "extension": extension,
+                "media_type": media_type
+            }
+
+        saved_path = None
+
+        try:
+
+            # Create the message
+            new_message = Message(
+                sender_id=current_user.id,
+                receiver_id=other_user.id,
+                content=content if content else None,
+                reply_to=reply_to_message
+            )
+
+            db.session.add(new_message)
+            db.session.flush()
+
+            # Save attachment, if provided
+            if prepared_attachment:
+
+                os.makedirs(app.config["UPLOAD_FOLDER"], exist_ok=True)
+
+                stored_filename = (
+                    f"{uuid4().hex}.{prepared_attachment['extension']}"
+                )
+
+                saved_path = os.path.join(
+                    app.config["UPLOAD_FOLDER"],
+                    stored_filename
+                )
+
+                prepared_attachment["file"].save(saved_path)
+
+                attachment = MessageAttachment(
+                    message_id=new_message.id,
+                    filename=stored_filename,
+                    original_filename=prepared_attachment["original_name"],
+                    media_type=prepared_attachment["media_type"],
+                    file_extension=prepared_attachment["extension"]
+                )
+
+                db.session.add(attachment)
+
+            db.session.commit()
+
+            flash("Message sent successfully.", "success")
+
+        except Exception:
+
+            db.session.rollback()
+
+            if saved_path and os.path.exists(saved_path):
+                os.remove(saved_path)
+
+            app.logger.exception("Message sending failed.")
+
+            flash("Unable to send your message. Please try again.", "error")
+
+        return redirect(url_for("conversation", user_id=other_user.id))
+
+    # Retrieve conversation history
+    messages = Message.query.filter(
+        db.or_(
+            db.and_(
+                Message.sender_id == current_user.id,
+                Message.receiver_id == other_user.id
+            ),
+            db.and_(
+                Message.sender_id == other_user.id,
+                Message.receiver_id == current_user.id
+            )
+        )
+    ).order_by(Message.created_at.asc()).all()
+
+    return render_template(
+        "conversation.html",
+        other_user=other_user,
+        messages=messages
+    )
+
+@app.route("/message/<int:message_id>/edit", methods=["POST"])
+@login_required
+def edit_message(message_id):
+
+    message = db.session.get(Message, message_id)
+
+    if not message:
+        abort(404)
+
+    # Only the sender can edit the message
+    if message.sender_id != current_user.id:
+        abort(403)
+
+    content = request.form.get("content", "").strip()
+
+    # Prevent an empty message if it has no attachment
+    if not content and not message.attachment:
+        flash("A message cannot be empty.", "error")
+        return redirect(url_for(
+            "conversation",
+            user_id=message.receiver_id
+        ))
+
+    try:
+        message.content = content if content else None
+        message.edited_at = datetime.utcnow()
+
+        db.session.commit()
+
+        flash("Message updated successfully.", "success")
+
+    except Exception:
+        db.session.rollback()
+
+        app.logger.exception("Message editing failed.")
+        flash("Unable to edit message.", "error")
+
+    return redirect(url_for(
+        "conversation",
+        user_id=message.receiver_id
+        if message.sender_id == current_user.id
+        else message.sender_id
+    ))
+
+@app.route("/message/<int:message_id>/delete", methods=["POST"])
+@login_required
+def delete_message(message_id):
+
+    message = db.session.get(Message, message_id)
+
+    if not message:
+        abort(404)
+
+    # Only the sender can delete the message
+    if message.sender_id != current_user.id:
+        abort(403)
+
+    # Identify the other participant before deleting
+    other_user_id = (
+        message.receiver_id
+        if message.sender_id == current_user.id
+        else message.sender_id
+    )
+
+    attachment_path = None
+
+    if message.attachment:
+        upload_folder = os.path.realpath(app.config["UPLOAD_FOLDER"])
+
+        attachment_path = os.path.realpath(
+            os.path.join(
+                upload_folder,
+                message.attachment.filename
+            )
+        )
+
+        # Ensure the file is inside the upload folder
+        if os.path.commonpath(
+            [upload_folder, attachment_path]
+        ) != upload_folder:
+            abort(400)
+
+    try:
+        # Clear references from messages replying to this message
+        for reply in message.replies:
+            reply.reply_to_id = None
+
+        db.session.delete(message)
+        db.session.commit()
+
+        # Delete the physical attachment after successful DB deletion
+        if attachment_path and os.path.isfile(attachment_path):
+            os.remove(attachment_path)
+
+        flash("Message deleted successfully.", "success")
+
+    except Exception:
+        db.session.rollback()
+
+        app.logger.exception("Message deletion failed.")
+        flash("Unable to delete message.", "error")
+
+    return redirect(url_for(
+        "conversation",
+        user_id=other_user_id
+    ))
+
+@app.route("/project/<int:project_id>/edit", methods=["GET", "POST"])
+@login_required
+def edit_project(project_id):
+
+    project = Project.query.filter_by(
+        id=project_id,
+        user_id=current_user.id
+    ).first_or_404()
+
+    allowed_categories = {
+        "Graphic Design": "design-image",
+        "Photography": "photo-image",
+        "Film & Video": "film-image",
+        "Music": "music-image",
+        "Writing & Literature": "writing-image",
+        "Fashion": "fashion-image",
+        "Animation": "animation-image"
+    }
+
+    if request.method == "POST":
+
+        title = request.form.get("title", "").strip()
+        category = request.form.get("category", "").strip()
+        description = request.form.get("description", "").strip()
+
+        if not title or not category or not description:
+            flash("Please complete all fields.", "error")
+
+        elif category not in allowed_categories:
+            flash("Please select a valid category.", "error")
+
+        else:
+            try:
+                project.title = title
+                project.category = category
+                project.description = description
+                project.image_class = allowed_categories[category]
+
+                db.session.commit()
+
+                flash("Your project has been updated successfully!", "success")
+
+                return redirect(
+                    url_for("project_details", project_id=project.id)
+                )
+
+            except Exception:
+                db.session.rollback()
+                app.logger.exception("Project editing failed.")
+
+                flash(
+                    "Something went wrong while updating your project.",
+                    "error"
+                )
+
+    return render_template(
+        "edit_project.html",
+        project=project,
+        categories=list(allowed_categories.keys())
+    )
+
+
+@app.route("/project/<int:project_id>/delete", methods=["POST"])
+@login_required
+def delete_project(project_id):
+
+    # Only the owner can delete this project
+    project = Project.query.filter_by(
+        id=project_id,
+        user_id=current_user.id
+    ).first_or_404()
+
+    # Keep the file paths before deleting the database records
+    file_paths = [
+        os.path.join(app.config["UPLOAD_FOLDER"], media.filename)
+        for media in project.media_files
+    ]
+
+    try:
+        db.session.delete(project)
+        db.session.commit()
+
+    except Exception:
+        db.session.rollback()
+
+        app.logger.exception("Project deletion failed.")
+
+        flash(
+            "Something went wrong while deleting your project.",
+            "error"
+        )
+
+        return redirect(url_for("dashboard"))
+
+    # Remove uploaded files only after the database deletion succeeds
+    for file_path in file_paths:
+        try:
+            if os.path.isfile(file_path):
+                os.remove(file_path)
+
+        except OSError:
+            app.logger.exception(
+                "Could not remove uploaded file: %s",
+                file_path
+            )
+
+    flash("Your project has been deleted successfully!", "success")
+
+    return redirect(url_for("dashboard"))
 
 
 @app.route("/dashboard")
 @login_required
 def dashboard():
+
+    user_projects = Project.query.filter_by(
+        user_id=current_user.id
+    ).order_by(Project.id.desc()).all()
+
     return render_template(
-        "coming_soon.html",
-        page_title="Dashboard"
+        "dashboard.html",
+        projects=user_projects
     )
 
 
