@@ -2376,3 +2376,519 @@ footer {
     display: inline-flex;
     margin: 0;
 }
+
+/* =====================================
+   JOINTLY - CREATOR PROFILE PAGE
+===================================== */
+
+.creator-profile-page {
+    min-height: 100vh;
+    margin: 0;
+    background: #f7f7fc;
+    color: #252536;
+    font-family: Arial, sans-serif;
+}
+
+.creator-profile-container {
+    width: 90%;
+    max-width: 1250px;
+    margin: 0 auto;
+    padding: 40px 0 75px;
+}
+
+/* BACK LINK */
+
+.creator-profile-page .back-to-explore {
+    display: inline-block;
+    margin-bottom: 28px;
+    color: #5946d2;
+    font-size: 14px;
+    font-weight: 600;
+    transition: transform 0.2s ease;
+}
+
+.creator-profile-page .back-to-explore:hover {
+    transform: translateX(-4px);
+}
+
+/* CREATOR HEADER */
+
+.creator-profile-header {
+    position: relative;
+    overflow: hidden;
+    padding: 55px 50px;
+    margin-bottom: 55px;
+    background: linear-gradient(120deg, #5145cd, #8274ed);
+    border-radius: 18px;
+    color: white;
+    box-shadow: 0 12px 30px rgba(81, 69, 205, 0.14);
+}
+
+/* Decorative background circle */
+
+.creator-profile-header::after {
+    content: "";
+    position: absolute;
+    width: 280px;
+    height: 280px;
+    right: -70px;
+    top: -100px;
+    border: 45px solid rgba(255, 255, 255, 0.09);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.creator-profile-header h1 {
+    position: relative;
+    z-index: 1;
+    font-size: 38px;
+    line-height: 1.2;
+    margin-bottom: 8px;
+    overflow-wrap: anywhere;
+}
+
+.creator-profile-header p {
+    position: relative;
+    z-index: 1;
+    font-size: 15px;
+    line-height: 1.7;
+    color: rgba(255, 255, 255, 0.88);
+    max-width: 750px;
+    margin-top: 10px;
+    overflow-wrap: anywhere;
+}
+
+.creator-profile-header p strong {
+    color: white;
+}
+
+/* CREATOR PROJECTS SECTION */
+
+.creator-projects {
+    margin-top: 20px;
+}
+
+.creator-projects > h2 {
+    font-size: 27px;
+    color: #29273a;
+    margin-bottom: 25px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #e7e5f0;
+}
+
+/* PROJECT GRID */
+
+.creator-profile-page .explore-projects-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 25px;
+    align-items: stretch;
+}
+
+/* PROJECT CARD */
+
+.creator-profile-page .project-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    height: 100%;
+    margin-top: 0;
+    overflow: hidden;
+    background: white;
+    border: 1px solid #eae9f1;
+    border-radius: 13px;
+    box-shadow: 0 3px 12px rgba(35, 30, 75, 0.035);
+    transition: transform 0.25s ease,
+                box-shadow 0.25s ease;
+}
+
+.creator-profile-page .project-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 12px 28px rgba(35, 30, 75, 0.10);
+}
+
+/* PROJECT IMAGE AREA */
+
+.creator-profile-page .project-card-image {
+    position: relative;
+    height: 220px;
+    min-height: 220px;
+    padding: 15px;
+    display: flex;
+    align-items: flex-start;
+    overflow: hidden;
+    background-color: #e8e5fa;
+}
+
+.creator-profile-page .project-card-image span {
+    position: relative;
+    z-index: 2;
+    padding: 7px 12px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.93);
+    color: #5145cd;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+/* CATEGORY BACKGROUNDS */
+
+.creator-profile-page .design-image {
+    background: linear-gradient(135deg, #d9d0ff, #f3d9e9);
+}
+
+.creator-profile-page .photo-image {
+    background: linear-gradient(135deg, #c9e6e5, #d9d4ff);
+}
+
+.creator-profile-page .film-image {
+    background: linear-gradient(135deg, #f6d5bd, #d8c7f4);
+}
+
+.creator-profile-page .music-image {
+    background: linear-gradient(135deg, #d2d8ff, #f3cde0);
+}
+
+.creator-profile-page .writing-image {
+    background: linear-gradient(135deg, #f4dfc9, #e5d6ff);
+}
+
+.creator-profile-page .fashion-image {
+    background: linear-gradient(135deg, #f4cde0, #d9d0ff);
+}
+
+.creator-profile-page .animation-image {
+    background: linear-gradient(135deg, #c9e8f5, #e5d6ff);
+}
+
+/* PROJECT INFORMATION */
+
+.creator-profile-page .project-card-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 20px;
+}
+
+.creator-profile-page .project-card-content h3 {
+    font-size: 17px;
+    line-height: 1.4;
+    color: #29273a;
+    margin-bottom: 10px;
+    overflow-wrap: anywhere;
+}
+
+.creator-profile-page .project-card-content p {
+    color: #77778a;
+    font-size: 13px;
+    line-height: 1.7;
+    margin-bottom: 18px;
+    overflow-wrap: anywhere;
+}
+
+.creator-profile-page .project-card-content > span {
+    margin-top: auto;
+    padding-top: 12px;
+    border-top: 1px solid #eeeeF3;
+    color: #5946d2;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* EMPTY PROJECT MESSAGE */
+
+.creator-projects .explore-projects-grid > p {
+    grid-column: 1 / -1;
+    padding: 40px 25px;
+    background: white;
+    border: 1px dashed #d5d0ed;
+    border-radius: 12px;
+    text-align: center;
+    color: #77778a;
+    font-size: 14px;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 950px) {
+
+    .creator-profile-page .explore-projects-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .creator-profile-header {
+        padding: 45px 35px;
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .creator-profile-container {
+        width: 92%;
+        padding-top: 25px;
+    }
+
+    .creator-profile-header {
+        padding: 35px 24px;
+        margin-bottom: 40px;
+        border-radius: 13px;
+    }
+
+    .creator-profile-header h1 {
+        font-size: 29px;
+    }
+
+    .creator-profile-header p {
+        font-size: 14px;
+    }
+
+    .creator-projects > h2 {
+        font-size: 23px;
+    }
+
+    .creator-profile-page .explore-projects-grid {
+        grid-template-columns: 1fr;
+        gap: 20px;
+    }
+
+    .creator-profile-page .project-card-image {
+        height: 200px;
+        min-height: 200px;
+    }
+
+}
+
+/* ================================
+   CREATIVES DIRECTORY
+================================ */
+
+.creatives-page {
+    background: #f7f7fc;
+}
+
+.creatives-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 50px 25px 80px;
+}
+
+.creatives-header {
+    text-align: center;
+    padding: 55px 25px;
+    margin-bottom: 40px;
+    border-radius: 22px;
+    color: white;
+    background: linear-gradient(135deg, #5145cd, #8875ed);
+}
+
+.creatives-header h1 {
+    font-size: 36px;
+    margin-bottom: 12px;
+}
+
+.creatives-header p {
+    max-width: 600px;
+    margin: 0 auto;
+    line-height: 1.7;
+    opacity: 0.95;
+}
+
+.creatives-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 25px;
+}
+
+.creative-card {
+    display: flex;
+    gap: 18px;
+    padding: 24px;
+    background: white;
+    border: 1px solid #eceaf8;
+    border-radius: 18px;
+    text-decoration: none;
+    color: #25243a;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.creative-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 28px rgba(45, 35, 110, 0.10);
+}
+
+.creative-avatar {
+    flex-shrink: 0;
+    width: 55px;
+    height: 55px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #eeeaff;
+    color: #5145cd;
+    font-size: 23px;
+    font-weight: 700;
+}
+
+.creative-info {
+    min-width: 0;
+}
+
+.creative-info h3 {
+    margin: 0 0 5px;
+    font-size: 18px;
+}
+
+.creative-username {
+    color: #77758a;
+    font-size: 13px;
+}
+
+.creative-info p {
+    color: #666477;
+    font-size: 14px;
+    line-height: 1.6;
+    margin: 12px 0;
+    overflow-wrap: anywhere;
+}
+
+.creative-location {
+    display: block;
+    color: #77758a;
+    font-size: 13px;
+    margin: 10px 0;
+}
+
+.creative-skills {
+    color: #5145cd;
+    font-size: 13px;
+    line-height: 1.6;
+    margin-top: 10px;
+    overflow-wrap: anywhere;
+}
+
+.view-creative {
+    display: inline-block;
+    margin-top: 15px;
+    color: #5145cd;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.no-creatives {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 60px 20px;
+    background: white;
+    border-radius: 18px;
+    color: #666477;
+}
+
+@media (max-width: 900px) {
+    .creatives-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .creatives-container {
+        padding: 30px 15px 60px;
+    }
+
+    .creatives-header h1 {
+        font-size: 28px;
+    }
+
+    .creatives-grid {
+        grid-template-columns: 1fr;
+    }
+}
+/* Send Message Button on Creator Profile */
+
+.send-message-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    margin-top: 22px;
+    padding: 12px 24px;
+    background: white;
+    color: #5145cd;
+    border: 1px solid white;
+    border-radius: 9px;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 700;
+    transition: all 0.25s ease;
+}
+
+.send-message-btn:hover {
+    background: #eeeaff;
+    border-color: #eeeaff;
+    transform: translateY(-2px);
+}
+.collaboration-context {
+    background: #f0edff;
+    border-left: 4px solid #5145cd;
+    padding: 12px 15px;
+    margin-bottom: 12px;
+    border-radius: 6px;
+}
+
+.collaboration-context strong {
+    color: #5145cd;
+    font-size: 14px;
+}
+
+.collaboration-context p {
+    color: #666477;
+    font-size: 13px;
+    margin: 5px 0 0;
+}
+
+/* ================================
+   PROJECT COLLABORATION BUTTON
+================================ */
+
+.collaborate-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+
+    margin-top: 18px;
+    padding: 13px 28px;
+
+    background: linear-gradient(135deg, #5145cd, #7968e8);
+    color: #ffffff;
+
+    border: none;
+    border-radius: 9px;
+
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 600;
+
+    box-shadow: 0 5px 14px rgba(81, 69, 205, 0.2);
+
+    transition: all 0.25s ease;
+}
+
+.collaborate-btn:hover {
+    background: linear-gradient(135deg, #4035b5, #6553d5);
+    color: #ffffff;
+
+    transform: translateY(-3px);
+
+    box-shadow: 0 8px 18px rgba(81, 69, 205, 0.3);
+}
+
+.collaborate-btn:active {
+    transform: translateY(-1px);
+}
+
+.collaborate-btn:focus-visible {
+    outline: 3px solid #aaa0ff;
+    outline-offset: 3px;
+}

@@ -53,6 +53,13 @@
 
             {% endif %}
 
+            {% if current_user.is_authenticated and current_user.id != creator.id %}
+                <a href="{{ url_for('conversation', user_id=creator.id) }}"
+                class="send-message-btn">
+                    <span>✉</span> Send a Message
+                </a>
+            {% endif %}
+
         </section>
 
         <section class="creator-projects">

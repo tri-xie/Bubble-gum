@@ -212,9 +212,15 @@
                         opportunities to collaborate.
                     </p>
 
-                    <button type="button" disabled>
-                        Collaboration feature coming soon
-                    </button>
+                   {% if project.user and current_user.id != project.user.id %}
+                        <a href="{{ url_for(
+                            'conversation',
+                            user_id=project.user.id,
+                            context='Hi! I came across your project, ' ~ project.title ~ ', and I’m interested in collaborating with you. I’d love to discuss how we could work together.'
+                        ) }}" class="collaborate-btn">
+                            Collaborate
+                        </a>
+                    {% endif %}
                 </div>
 
             </div>

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Explore Creatives | Jointly</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="creatives-page">
+
+    {% include 'partials/navbar.html' %}
+
+    <main class="creatives-container">
+
+        <section class="creatives-header">
+            <h1>Discover Creatives</h1>
+            <p>
+                Meet talented individuals, explore their skills,
+                and connect with the creative community.
+            </p>
+        </section>
+
+        <section class="creatives-grid">
+
+            {% for creator in creators %}
+
+                <a href="{{ url_for('creator_profile', user_id=creator.id) }}"
+                   class="creative-card">
+
+                    <div class="creative-avatar">
+                        {{ creator.username[0]|upper }}
+                    </div>
+
+                    <div class="creative-info">
+
+                        <h3>
+                            {% if creator.profile and creator.profile.full_name %}
+                                {{ creator.profile.full_name }}
+                            {% else %}
+                                {{ creator.username }}
+                            {% endif %}
+                        </h3>
+
+                        <span class="creative-username">
+                            @{{ creator.username }}
+                        </span>
+
+                        {% if creator.profile %}
+
+                            {% if creator.profile.bio %}
+                                <p>{{ creator.profile.bio }}</p>
+                            {% endif %}
+
+                            {% if creator.profile.location %}
+                                <span class="creative-location">
+                                    {{ creator.profile.location }}
+                                </span>
+                            {% endif %}
+
+                            {% if creator.profile.skills %}
+                                <div class="creative-skills">
+                                    <strong>Skills:</strong>
+                                    {{ creator.profile.skills }}
+                                </div>
+                            {% endif %}
+
+                        {% endif %}
+
+                        <span class="view-creative">
+                            View Profile →
+                        </span>
+
+                    </div>
+
+                </a>
+
+            {% else %}
+
+                <div class="no-creatives">
+                    <h3>No creatives found yet.</h3>
+                    <p>Check back later as the community grows.</p>
+                </div>
+
+            {% endfor %}
+
+        </section>
+
+    </main>
+
+    {% include 'partials/footer.html' %}
+
+</body>
+</html>

@@ -754,11 +754,14 @@ def conversation(user_id):
         )
     ).order_by(Message.created_at.asc()).all()
 
+    context_message = request.args.get("context", "").strip()
     return render_template(
         "conversation.html",
         other_user=other_user,
-        messages=messages
+        messages=messages,
+        context_message=context_message
     )
+
 
 @app.route("/message/<int:message_id>/edit", methods=["POST"])
 @login_required
@@ -1026,6 +1029,19 @@ def creator_profile(user_id):
         creator=creator,
         profile=creator_profile,
         projects=projects
+    )
+
+@app.route("/creatives")
+@login_required
+def creatives():
+
+    creators = User.query.filter(
+        User.id != current_user.id
+    ).order_by(User.username.asc()).all()
+
+    return render_template(
+        "creatives.html",
+        creators=creators
     )
 
 
